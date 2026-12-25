@@ -25,6 +25,8 @@
 
   COVER      the title and "Let's get started"; lifts away to the landing.
   LANDING    the photograph, the introduction, and a menu of chapters.
+  BOUQUET    chapter three: the same landscape after dark, in the snow
+             (chapters/rose-bouquet.js, loaded when it is opened).
 
   The letter chapter is three acts on one clock:
     GATE     the landing page. No flower on screen at all.
@@ -121,8 +123,8 @@
   @keyframes drift { from { transform: translateX(-40px); } to { transform: translateX(40px); } }
   #sc-pagoda-site, #sc-city-mid, #sc-city-near, #sc-city-park { transition: opacity 1200ms var(--ease); }
   @media (max-width: 880px), (max-aspect-ratio: 5/4) {
-    #branch { width: min(88vw, 520px); }
-    #branch2 { width: min(62vw, 340px); }
+    #branch, #branch-n { width: min(88vw, 520px); }
+    #branch2, #branch2-n { width: min(62vw, 340px); }
     /* Stacked, the letter's lines run straight over the pagoda; let it
        recede while the letter is open. */
     body:has(#letter.show) #sc-pagoda-site { opacity: .28; }
@@ -133,6 +135,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     #branch, #branch2, #land .mist { animation: none; }
+    #branch-n, #branch2-n, #land-n .mist, #land-n .twinkle { animation: none; }
   }
 
   #stage { position: fixed; inset: 0; z-index: 0;
@@ -368,6 +371,86 @@
   #chapter2.show { opacity: 1; visibility: visible; transition: opacity 700ms var(--ease), visibility 0s; }
   #chapter2 iframe { display: block; width: 100%; height: 100%; border: 0; }
 
+  /* ---------------------------------------------------- CHAPTER THREE
+     The bouquet in the snow stays on this page, over the same landscape,
+     which turns to night behind it. The night drawing, #nightfall, is made
+     by chapters/rose-bouquet.js the first time the chapter is opened. The
+     paper and ink of the other screens trade places here: the page's beige
+     becomes the colour of the words and of the moon. */
+  #nightfall { position: absolute; inset: 0; opacity: 0; transition: opacity 1500ms var(--ease); }
+  body.night #nightfall { opacity: 1; transition-duration: 2200ms; }
+  #nightfall svg { position: absolute; display: block; }
+  #land-n { inset: 0; width: 100%; height: 100%; }
+  #land-n .mist { animation: drift 38s ease-in-out infinite alternate; }
+  #land-n .mist.b { animation-duration: 52s; animation-direction: alternate-reverse; }
+  #land-n .twinkle { animation: twinkle 6s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity: .95; } 50% { opacity: .3; } }
+  #branch-n {
+    left: -4px; top: -8px;           /* its sway must not lift it off the edge of a dark sky */ width: min(56vw, 690px); height: auto;
+    transform-origin: 0 0; animation: sway 11s ease-in-out infinite;
+  }
+  #branch2-n {
+    right: 0; bottom: 0; width: min(28vw, 360px); height: auto;
+    transform-origin: 100% 100%; animation: sway 13s ease-in-out infinite reverse;
+  }
+  /* Once night has fallen, the day drawing underneath is not painted at all. */
+  body.night-settled #land, body.night-settled #branch, body.night-settled #branch2,
+  body.night-settled #shade { visibility: hidden; }
+  #stage, #front { transition: opacity 700ms var(--ease); }
+  body.night { background: #141a38; }
+  body.night #stage, body.night #front { opacity: 0; }
+  body.night #gate { opacity: 0; transform: scale(1.04); pointer-events: none; }
+
+  #bouquet {
+    position: fixed; inset: 0; z-index: 6; visibility: hidden; pointer-events: none;
+    transition: visibility 0s linear 900ms;
+  }
+  body.night #bouquet { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  #bouquet-stage {
+    position: absolute; inset: 0; opacity: 0;
+    transition: opacity 800ms var(--ease);
+    user-select: none; -webkit-user-select: none;
+  }
+  #bouquet.show #bouquet-stage { opacity: 1; transition-duration: 1800ms; }
+  #bouquet canvas { cursor: grab; }
+  #bouquet canvas:active { cursor: grabbing; }
+  #bouquet .words {
+    position: absolute; left: 0; right: 0; bottom: calc(4.6vh + env(safe-area-inset-bottom));
+    text-align: center; padding: 0 7vw; pointer-events: none;
+    isolation: isolate;              /* keeps the shade below in front of the snow */
+    text-shadow: 0 1px 2px rgba(10,14,36,.65), 0 2px 18px rgba(10,14,36,.75);
+  }
+  /* A pool of shade behind the words, so nothing that falls past hides them. */
+  #bouquet .words::before {
+    content: ''; position: absolute; z-index: -1; left: 50%; top: 50%;
+    width: min(112vw, 860px); height: 200%; transform: translate(-50%, -46%);
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(24,31,68,.74), rgba(24,31,68,.60) 45%, rgba(24,31,68,0));
+    opacity: 0; transition: opacity 450ms var(--ease);
+  }
+  #bouquet.show .words::before { opacity: 1; transition: opacity 1500ms var(--ease) 900ms; }
+  #bouquet .words > * {
+    opacity: 0; transform: translateY(18px);
+    transition: opacity 600ms var(--ease), transform 600ms var(--ease);
+  }
+  #bouquet.show .words > * { opacity: 1; transform: none; transition-duration: 1500ms; }
+  #bouquet.show .words > :nth-child(1) { transition-delay: 1100ms; }
+  #bouquet.show .words > :nth-child(2) { transition-delay: 1400ms; }
+  #bouquet.show .words > :nth-child(3) { transition-delay: 1900ms; }
+  #bouquet .kicker {
+    font-family: system-ui, sans-serif; font-size: 11.5px; font-weight: 500;
+    letter-spacing: .24em; text-transform: uppercase; color: #e6a4b9; margin: 0 0 .9em;
+  }
+  #bouquet h2 {
+    font-size: clamp(32px, 4.6vw, 62px); font-weight: 300; line-height: 1.06;
+    letter-spacing: .005em; margin: 0; color: #f8efdf;
+  }
+  #bouquet .by { font-size: clamp(17px, 1.7vw, 23px); font-style: italic; color: #e9c9cf; margin: .35em 0 0; }
+  #bouquet .wait {
+    position: absolute; left: 0; right: 0; top: 46%; margin: 0; text-align: center;
+    font-style: italic; font-size: 18px; color: #d9d3e2; opacity: 0; transition: opacity 500ms var(--ease);
+  }
+  #bouquet.waiting .wait { opacity: .9; transition-delay: 1500ms; }
+
   /* ------------------------------------------------------------- LETTER */
   #letter {
     position: fixed; z-index: 3; pointer-events: none;
@@ -597,6 +680,11 @@
           <span><span class="title">A Butterfly and a Rose</span><span class="sub">for beautiful Erlin</span></span>
           <span class="go" aria-hidden="true">&rarr;</span>
         </button>
+        <button id="open3" class="chapter" type="button">
+          <span class="num">03</span>
+          <span><span class="title">A Bouquet in the Snow</span><span class="sub">for Herlina Mawarni</span></span>
+          <span class="go" aria-hidden="true">&rarr;</span>
+        </button>
       </nav>
     </div>
   </div>
@@ -619,6 +707,16 @@
 </div>
 
 <div id="chapter2" aria-hidden="true"></div>
+
+<div id="bouquet" aria-hidden="true">
+  <div id="bouquet-stage"></div>
+  <p class="wait">The snow is on its way&hellip;</p>
+  <div class="words">
+    <p class="kicker">A bouquet in the snow</p>
+    <h2>Herlina Mawarni</h2>
+    <p class="by">by Arief</p>
+  </div>
+</div>
 
 <div id="err"></div>
 
@@ -1947,11 +2045,12 @@
 
   function viewFromHistory(state) {
     var v = state && state[HISTORY_VIEW_KEY];
-    return v === 'present' || v === 'greeting' || v === 'butterfly' ? v : 'cover';
+    return v === 'present' || v === 'greeting' || v === 'butterfly' || v === 'bouquet' ? v : 'cover';
   }
 
   // Each screen has its own address, relative to the site root.
-  var VIEW_PATHS = { cover: '', greeting: 'main-page/', present: 'main-page/chapter-one/', butterfly: 'main-page/chapter-two/' };
+  var VIEW_PATHS = { cover: '', greeting: 'main-page/', present: 'main-page/chapter-one/', butterfly: 'main-page/chapter-two/',
+                     bouquet: 'main-page/chapter-three/' };
   var ROOT_PATH = (function () {
     try { return new URL(window.SITE_ROOT).pathname; } catch (_) { return null; }
   })();
@@ -1963,7 +2062,7 @@
   var queryView = (function () {
     try {
       var v = new URLSearchParams(location.search).get('view');
-      return v === 'greeting' || v === 'present' || v === 'butterfly' ? v : null;
+      return v === 'greeting' || v === 'present' || v === 'butterfly' || v === 'bouquet' ? v : null;
     } catch (_) { return null; }
   })();
 
@@ -2083,7 +2182,91 @@
     ch2Timer = setTimeout(function () { ch2El.innerHTML = ''; }, 750);
   }
 
+  // Chapter three keeps this page and its landscape. Its script and its data
+  // are fetched the first time it is wanted -- a little early, as soon as a
+  // pointer or the keyboard reaches the button -- and the WebGL scene exists
+  // only while the chapter is open.
+  var bqEl = document.getElementById('bouquet');
+  var bqStage = document.getElementById('bouquet-stage');
+  var bqWait = bqEl.querySelector('.wait');
+  var open3Btn = document.getElementById('open3');
+  var bqOpen = false, bqScene = null, bqTimer = 0, bqFiles = null;
+  function fetchScript(path) {
+    return new Promise(function (ok, no) {
+      var t = document.createElement('script');
+      t.src = window.SITE_ROOT + path; t.async = true;
+      t.onload = ok; t.onerror = function () { t.remove(); no(new Error(path)); };
+      document.head.appendChild(t);
+    });
+  }
+  function fetchBouquet() {
+    if (!bqFiles) {
+      bqFiles = { scene: fetchScript('chapters/rose-bouquet.js'), data: fetchScript('assets/rose-bouquet-data.js') };
+      bqFiles.data.catch(function () {});               // reported where it is used
+      bqFiles.scene.catch(function () {});
+    }
+    return bqFiles;
+  }
+  ['pointerenter', 'touchstart', 'focus'].forEach(function (ev) {
+    open3Btn.addEventListener(ev, fetchBouquet, { passive: true });
+  });
+  function bouquetTrouble() {
+    bqFiles = null;                                      // so that opening it again tries again
+    if (bqOpen) bqWait.textContent = 'The bouquet could not be shown here. Please go back and try again.';
+  }
+  function showBouquet() {
+    if (bqOpen) return;
+    bqOpen = true;
+    clearTimeout(bqTimer);
+    open3Btn.classList.add('pressed');
+    bqWait.innerHTML = 'The snow is on its way&hellip;';
+    var files = fetchBouquet();
+    bqTimer = setTimeout(function () {
+      files.scene.then(function () {
+        if (!bqOpen) return;
+        window.RoseBouquet.night();
+        void bqEl.offsetHeight;                          // the fade needs a starting point
+        document.body.classList.add('night');
+        bqEl.classList.add('waiting');
+        bqEl.setAttribute('aria-hidden', 'false');
+        bqTimer = setTimeout(function () {
+          document.body.classList.add('night-settled');
+          open3Btn.classList.remove('pressed');
+        }, 2300);
+        return files.data.then(function () {
+          if (!bqOpen || bqScene) return;
+          bqScene = window.RoseBouquet.open(bqStage, bqEl.querySelector('.words'));
+          bqEl.classList.remove('waiting');
+          bqEl.classList.add('show');
+        });
+      }).catch(function () {
+        document.body.classList.add('night');            // a dark page with a plain sentence on it
+        bqEl.classList.add('waiting');
+        bouquetTrouble();
+      });
+    }, PRESS_LEAD);
+  }
+  function hideBouquet() {
+    if (!bqOpen) return;
+    bqOpen = false;
+    clearTimeout(bqTimer);
+    open3Btn.classList.remove('pressed');
+    document.body.classList.remove('night', 'night-settled');
+    bqEl.classList.remove('show', 'waiting');
+    bqEl.setAttribute('aria-hidden', 'true');
+    var old = bqScene; bqScene = null;
+    if (old) setTimeout(function () { old.close(); }, 850);
+  }
+
   function syncToDesiredView() {
+    if (desiredView === 'bouquet') {
+      hideChapter2();
+      hideCover(true);
+      if (act === ACT.SETTLED) beginClosing();       // fold the rose up first
+      else if (act === ACT.GATE) showBouquet();
+      return;
+    }
+    hideBouquet();
     if (desiredView === 'butterfly') {
       hideCover(true);
       showChapter2();
@@ -2121,6 +2304,14 @@
     syncToDesiredView();
   }
   open2Btn.addEventListener('click', showButterfly);
+
+  function showBouquetView() {
+    if (act !== ACT.GATE) return;      // only from the landing page
+    desiredView = 'bouquet';
+    if (viewFromHistory(history.state) !== 'bouquet') writeHistoryView('bouquet', false);
+    syncToDesiredView();
+  }
+  open3Btn.addEventListener('click', showBouquetView);
 
   window.addEventListener('popstate', function (e) {
     desiredView = viewFromHistory(e.state);
@@ -2418,6 +2609,8 @@
   var petalFade = 0;      // one gentle fade-in on arrival, then left alone
 
   function tick(now) {
+    // Chapter three has its own scene in front; this one rests until it closes.
+    if (document.body.classList.contains('night-settled')) { last = now; requestAnimationFrame(tick); return; }
     var dt = Math.min(64, now - last); last = now;
     clock += dt;
 
