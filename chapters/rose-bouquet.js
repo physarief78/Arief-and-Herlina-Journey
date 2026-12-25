@@ -277,7 +277,7 @@ window.RoseBouquet = (function () {
     'attribute vec4 iFall;',       // trips down per loop, sway width, sways per loop, phase
     'attribute vec4 iTurn;',       // turns per loop, first angle, yaw, pitch
     'attribute vec4 iKind;',       // kind, flutters per loop, (axis for the dahlias)
-    'uniform float uS, uTop, uSpan, uAz;',
+    'uniform float uS, uTop, uSpan, uAz, uWide; uniform vec3 uEye;',
     'const float TAU = 6.2831853;',
     'vec4 qa(vec3 a, float t) { return vec4(a * sin(.5 * t), cos(.5 * t)); }',
     'vec4 qm(vec4 a, vec4 b) { return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }',
@@ -285,7 +285,10 @@ window.RoseBouquet = (function () {
     'vec3 fallTo(out float fade) {',
     '  float f = fract(iStart.z - iFall.x * uS), w = TAU * iFall.z * uS + iFall.w;',
     '  fade = clamp(min(1. - f, f) * uSpan / 1.1, 0., 1.);',
-    '  return vec3(iStart.x + iFall.y * sin(w), iStart.y + .7 * iFall.y * cos(w), uTop - uSpan + f * uSpan);',
+    '  float r = length(iStart.xy); vec2 p = iStart.xy * (3.25 + (r - 3.25) * uWide) / r;',
+    '  vec3 at = vec3(p.x + iFall.y * sin(w), p.y + .7 * iFall.y * cos(w), uTop - uSpan + f * uSpan);',
+    '  fade *= smoothstep(2.4, 5.2, distance(uEye, at));',      // nothing swings right up to the eye
+    '  return at;',
     '}'
   ].join('\n');
 
@@ -304,7 +307,7 @@ window.RoseBouquet = (function () {
     var trash = [];
     function keep(x) { trash.push(x); return x; }
 
-    var U = { uFill: { value: new THREE.Vector3() }, uS: { value: 0 }, uTop: { value: 6.2 }, uSpan: { value: 12.6 }, uAz: { value: 0 },
+    var U = { uFill: { value: new THREE.Vector3() }, uS: { value: 0 }, uTop: { value: 6.2 }, uSpan: { value: 12.6 }, uAz: { value: 0 }, uWide: { value: 1 },
               uEye: { value: new THREE.Vector3() }, uFar: { value: 14 } };
 
     // ---- the bouquet
@@ -351,7 +354,7 @@ window.RoseBouquet = (function () {
       return base;
     }
 
-    var DAHLIAS = 60, FLAKES = 860;
+    var DAHLIAS = 60, FLAKES = 1100;
     var dahliaGeo = keep(instanced(geometry(unpacked.dahlia, new THREE.InstancedBufferGeometry()), fallers(DAHLIAS, function (i) {
       var p = ring(CLEAR + .45, 6.4), ax = [rnd() - .5, rnd() - .5, rnd() - .5], l = Math.hypot(ax[0], ax[1], ax[2]) || 1;
       return { iStart: [p[0], p[1], (i * .618034 + .15 * rnd()) % 1, .20 + .19 * Math.pow(rnd(), 1.4)],
@@ -523,23 +526,31 @@ window.RoseBouquet = (function () {
     }
 
     // ---- camera and layout
-    var look = { theta: .35, phi: 1.12, dist: 14, zoom: 1, vt: 0, vp: 0 }, drag = null, shift = 0;
+    var look = { theta: .35, phi: 1.12, dist: 14, zoom: 1, vt: 0, vp: 0 }, drag = null, shiftX = 0, shiftY = 0;
+    var STACKED = window.matchMedia('(max-aspect-ratio: 5/4)');      // in step with #bouquet .words
     var CENTRE = new THREE.Vector3(0, 0, -.62), ratio = Math.min(window.devicePixelRatio || 1, 2);
     function layout() {
       var w = host.clientWidth || 1, h = host.clientHeight || 1, aspect = w / h;
       renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
       camera.aspect = aspect;
-      // The bouquet takes the space between the top edge and the words.
-      var top = h * .045, bottom = Math.max(h * .5, words.offsetTop - h * .012), tan = Math.tan(FOV * Math.PI / 360);
-      var tall = (bottom - top) / h;
-      look.dist = Math.max(3.32 / (tan * tall), 2.95 / (tan * aspect * .97)) + 1.1;
-      shift = h / 2 - (top + bottom) / 2;
+      var tan = Math.tan(FOV * Math.PI / 360), top, bottom, cx, room;
+      if (STACKED.matches) {
+        // Upright screens: the peak stands clear above the roses, the words below.
+        top = h * .335; bottom = Math.max(h * .6, words.offsetTop - h * .012); cx = w / 2; room = .97;
+      } else {
+        // Wide screens, as in chapter one: the flowers on the left, the words on
+        // the right, and the mountain between them.
+        top = h * .035; bottom = h * .965; cx = w * .25; room = .5;
+      }
+      look.dist = Math.max(3.32 / (tan * (bottom - top) / h), 2.95 / (tan * aspect * room)) + 1.1;
+      shiftX = w / 2 - cx; shiftY = h / 2 - (top + bottom) / 2;
       // The column of snow reaches past the edges of whatever is in view, and
       // a narrow screen, which sees a thin slice of it, gets more of it.
-      var half = (look.dist + 6) * tan * 1.12 + 1.2;
+      var half = ((look.dist + 6) * tan * 1.12 + 1.2) * (1 + Math.abs(shiftY) * 2 / h);
       U.uTop.value = CENTRE.z + Math.max(6.8, half + 1.5); U.uSpan.value = U.uTop.value - CENTRE.z + Math.max(5.8, half + 1.5);
       U.uFar.value = look.dist;
-      var many = Math.max(1, Math.min(2.1, 1.5 / aspect)) * U.uSpan.value / 12.6;
+      U.uWide.value = Math.max(1, (Math.max(cx, w - cx) / (h / 2) * tan * look.dist * 1.1 - CLEAR) / (8 - CLEAR));
+      var many = Math.max(1, Math.min(2.1, 1.5 / aspect)) * U.uSpan.value / 12.6 * (1 + (U.uWide.value - 1) * 1.2);
       flakeGeo.instanceCount = Math.min(FLAKES, Math.round(380 * many));
       dahliaGeo.instanceCount = Math.min(DAHLIAS, Math.round(34 * Math.min(1.7, many)));
     }
@@ -550,7 +561,7 @@ window.RoseBouquet = (function () {
       var d = look.dist * look.zoom, s = Math.sin(look.phi);
       camera.position.set(d * s * Math.cos(look.theta), d * s * Math.sin(look.theta), CENTRE.z + d * Math.cos(look.phi));
       camera.lookAt(CENTRE);
-      camera.setViewOffset(host.clientWidth, host.clientHeight, 0, shift, host.clientWidth, host.clientHeight);
+      camera.setViewOffset(host.clientWidth, host.clientHeight, shiftX, shiftY, host.clientWidth, host.clientHeight);
       camera.updateMatrixWorld();
       U.uEye.value.copy(camera.position); U.uAz.value = look.theta;
       U.uFill.value.set(-.32, .42, 1).normalize().transformDirection(camera.matrixWorld);

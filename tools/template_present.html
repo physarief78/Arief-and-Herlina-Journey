@@ -414,17 +414,17 @@
   #bouquet.show #bouquet-stage { opacity: 1; transition-duration: 1800ms; }
   #bouquet canvas { cursor: grab; }
   #bouquet canvas:active { cursor: grabbing; }
+  /* The words stand on the right, as the letter does in chapter one. */
   #bouquet .words {
-    position: absolute; left: 0; right: 0; bottom: calc(4.6vh + env(safe-area-inset-bottom));
-    text-align: center; padding: 0 7vw; pointer-events: none;
+    position: absolute; left: 56%; right: 3vw; top: 47%; transform: translateY(-50%);
+    pointer-events: none;
     isolation: isolate;              /* keeps the shade below in front of the snow */
     text-shadow: 0 1px 2px rgba(10,14,36,.65), 0 2px 18px rgba(10,14,36,.75);
   }
   /* A pool of shade behind the words, so nothing that falls past hides them. */
   #bouquet .words::before {
-    content: ''; position: absolute; z-index: -1; left: 50%; top: 50%;
-    width: min(112vw, 860px); height: 200%; transform: translate(-50%, -46%);
-    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(24,31,68,.74), rgba(24,31,68,.60) 45%, rgba(24,31,68,0));
+    content: ''; position: absolute; z-index: -1; left: -14%; top: -28%; width: 112%; height: 156%;
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(20,27,62,.62), rgba(20,27,62,.46) 50%, rgba(20,27,62,0));
     opacity: 0; transition: opacity 450ms var(--ease);
   }
   #bouquet.show .words::before { opacity: 1; transition: opacity 1500ms var(--ease) 900ms; }
@@ -437,14 +437,27 @@
   #bouquet.show .words > :nth-child(2) { transition-delay: 1400ms; }
   #bouquet.show .words > :nth-child(3) { transition-delay: 1900ms; }
   #bouquet .kicker {
-    font-family: system-ui, sans-serif; font-size: 11.5px; font-weight: 500;
-    letter-spacing: .24em; text-transform: uppercase; color: #e6a4b9; margin: 0 0 .9em;
+    font-family: system-ui, sans-serif; font-size: clamp(11px, 1vw, 16px); font-weight: 500;
+    letter-spacing: .24em; text-transform: uppercase; color: #e6a4b9; margin: 0 0 1.5em;
   }
   #bouquet h2 {
-    font-size: clamp(32px, 4.6vw, 62px); font-weight: 300; line-height: 1.06;
-    letter-spacing: .005em; margin: 0; color: #f8efdf;
+    font-size: clamp(44px, min(7.8vw, 15vh), 150px); font-weight: 300; line-height: 1.02;
+    letter-spacing: -.005em; margin: 0; color: #f8efdf;
   }
-  #bouquet .by { font-size: clamp(17px, 1.7vw, 23px); font-style: italic; color: #e9c9cf; margin: .35em 0 0; }
+  #bouquet h2 span { display: block; }
+  #bouquet .by { font-size: clamp(20px, min(2.5vw, 5vh), 44px); font-style: italic; color: #e9c9cf; margin: .7em 0 0; }
+  /* Upright screens: the bouquet in the middle, the name on one line below it. */
+  @media (max-aspect-ratio: 5/4) {
+    #bouquet .words {
+      left: 0; right: 0; top: auto; bottom: calc(4.2vh + env(safe-area-inset-bottom));
+      transform: none; text-align: center; padding: 0 4vw;
+    }
+    #bouquet .words::before { left: -6%; top: -45%; width: 112%; height: 190%; }
+    #bouquet .kicker { font-size: clamp(11.5px, 1.7vw, 15px); margin-bottom: .9em; }
+    #bouquet h2 { font-size: clamp(30px, 11vw, 104px); white-space: nowrap; }
+    #bouquet h2 span { display: inline; }
+    #bouquet .by { font-size: clamp(20px, 4vw, 34px); margin-top: .35em; }
+  }
   #bouquet .wait {
     position: absolute; left: 0; right: 0; top: 46%; margin: 0; text-align: center;
     font-style: italic; font-size: 18px; color: #d9d3e2; opacity: 0; transition: opacity 500ms var(--ease);
@@ -713,7 +726,7 @@
   <p class="wait">The snow is on its way&hellip;</p>
   <div class="words">
     <p class="kicker">A bouquet in the snow</p>
-    <h2>Herlina Mawarni</h2>
+    <h2><span>Herlina</span> <span>Mawarni</span></h2>
     <p class="by">by Arief</p>
   </div>
 </div>
