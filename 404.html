@@ -11,9 +11,9 @@
    without their trailing slash are routed to the right view; anything else
    goes to the site root. The root is derived from the path, not hard-coded. */
 function routeFor(pathname, search) {
-  var m = /^(.*\/)main-page(?:\/chapter-(one|two))?\/*$/.exec(pathname);
+  var m = /^(.*\/)main-page(?:\/chapter-(one|two|three))?\/*$/.exec(pathname);
   if (m) {
-    var view = m[2] === 'one' ? 'present' : m[2] === 'two' ? 'butterfly' : 'greeting';
+    var view = m[2] === 'one' ? 'present' : m[2] === 'two' ? 'butterfly' : m[2] === 'three' ? 'bouquet' : 'greeting';
     return m[1] + '?view=' + view;
   }
   if (/[?&]lost=1\b/.test(search)) return null;           // already tried: stop, no loop
